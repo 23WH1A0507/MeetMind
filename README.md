@@ -1,23 +1,37 @@
-# 🧠 MeetMind — AI Meeting Intelligence
+# 🧠 MeetMind | AI-Powered Meeting Intelligence Platform
 
-Transform any meeting into structured intelligence. Transcribe, analyse, and chat with your meetings using local and cloud AI.
+MeetMind is an AI-powered meeting intelligence platform that transforms meeting recordings into structured insights. Upload audio/video files or process meeting content, generate summaries, extract action items and key decisions, and interact with meeting knowledge through a Retrieval-Augmented Generation (RAG) chatbot.
 
 ---
 
 ## ✨ Features
 
-| Feature | Available |
-|---|---|
-| 🎤 Audio/video transcription | OpenAI Whisper (local, free) |
-| 📋 Meeting summary | Mistral AI via LangChain LCEL |
-| ✅ Action items extraction | Mistral AI |
-| 🔑 Key decisions extraction | Mistral AI |
-| ❓ Open questions & follow-ups | Mistral AI |
-| 💬 Chat with meeting content (RAG) | ChromaDB + HuggingFace + Mistral |
-| 📥 Export PDF report | ReportLab |
-| 📁 Meeting history | SQLite persistence |
-| 🔐 Login/signup | SQLite auth |
-| 🎥 YouTube audio support | yt-dlp |
+* 🎤 Audio & Video Transcription using OpenAI Whisper
+* 📋 AI-Generated Meeting Summaries
+* ✅ Automatic Action Item Extraction
+* 🔑 Key Decision Identification
+* ❓ Open Questions & Follow-Ups Detection
+* 💬 Chat with Meeting Content using RAG
+* 📥 Export Meeting Reports as PDF
+* 📁 Meeting History Management
+* 🔐 User Authentication (Login & Signup)
+* 🎥 YouTube Audio Processing Support
+
+---
+
+## 🏗️ Architecture
+
+Audio / Video Input
+↓
+Whisper Transcription
+↓
+Mistral AI Analysis
+↓
+Summary + Decisions + Action Items
+↓
+ChromaDB Vector Storage
+↓
+RAG Chat Interface
 
 ---
 
@@ -25,151 +39,225 @@ Transform any meeting into structured intelligence. Transcribe, analyse, and cha
 
 ### 1. Prerequisites
 
-**Python 3.10+** and **ffmpeg** are required.
+* Python 3.10+
+* FFmpeg
+
+#### macOS
 
 ```bash
-# macOS
 brew install ffmpeg
+```
 
-# Ubuntu/Debian
-sudo apt update && sudo apt install ffmpeg -y
+#### Ubuntu / Debian
 
-# Windows (via Chocolatey)
+```bash
+sudo apt update
+sudo apt install ffmpeg -y
+```
+
+#### Windows (Chocolatey)
+
+```bash
 choco install ffmpeg
 ```
 
-### 2. Clone / Extract the project
+---
+
+### 2. Clone Repository
 
 ```bash
-cd meetmind
+git clone https://github.com/your-username/MeetMind.git
+cd MeetMind
 ```
 
-### 3. Create virtual environment
+---
+
+### 3. Create Virtual Environment
 
 ```bash
 python -m venv venv
+```
 
-# macOS/Linux
-source venv/bin/activate
+#### Activate Environment
 
-# Windows
+Windows
+
+```bash
 venv\Scripts\activate
 ```
 
-### 4. Install dependencies
+macOS / Linux
+
+```bash
+source venv/bin/activate
+```
+
+---
+
+### 4. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 5. Create a local `.env` file
+---
 
-Create a `.env` file in the project root with your API key:
+### 5. Configure Environment Variables
+
+Create a `.env` file in the project root:
 
 ```env
 MISTRAL_API_KEY=your_mistral_api_key
 ```
 
-No Sarvam API key is required.
+---
 
-> **Note:** The first run will download Whisper's `base` model (~150 MB) and the HuggingFace sentence-transformer model (~90 MB). These are cached locally after the first download.
-
-### 6. Run the app
+### 6. Run Application
 
 ```bash
 streamlit run app.py
 ```
 
-Open your browser at **http://localhost:8501**
+Open:
 
----
-
-## 🔑 API Keys
-
-| Key | Required for | Where to get |
-|---|---|---|
-| **Mistral AI** | Analysis + Chat | [console.mistral.ai](https://console.mistral.ai) (free tier available) |
-
-API keys are loaded from a local `.env` file. Do not commit `.env` to source control; add it to `.gitignore`.
-
----
-
-
-
-## 📁 Project Structure
-
+```text
+http://localhost:8501
 ```
+
+---
+
+## 🔑 API Requirements
+
+| Service    | Purpose                     |
+| ---------- | --------------------------- |
+| Mistral AI | Meeting Analysis & RAG Chat |
+
+API keys are loaded from a local `.env` file.
+
+Never commit `.env` files to source control.
+
+---
+
+## 📂 Project Structure
+
+```text
 meetmind/
-├── app.py                 # Main Streamlit application
+│
+├── app.py
 ├── requirements.txt
 ├── README.md
-├── .env                   # Local environment variables (not committed)
+├── .gitignore
+│
 ├── assets/
-│   └── style.css          # Custom dark UI theme
+│   └── style.css
+│
 ├── src/
 │   ├── __init__.py
-│   ├── transcriber.py     # Whisper transcription
-│   ├── youtube_handler.py # yt-dlp YouTube downloader
-│   ├── analyzer.py        # LangChain LCEL + Mistral analysis
-│   ├── rag_chat.py        # ChromaDB RAG pipeline
-│   ├── database.py        # SQLite auth and meetings persistence
-│   └── exporter.py        # PDF export
-└── exports/               # Runtime report output
-```
-
----
-
-## 📁 Project Structure
-
-```
-meetmind/
-├── app.py                 # Main Streamlit application
-├── requirements.txt
-├── README.md
-├── assets/
-│   └── style.css          # Custom dark UI theme
-├── src/
-│   ├── __init__.py
-│   ├── transcriber.py     # Whisper transcription
-│   ├── youtube_handler.py # yt-dlp YouTube downloader
-│   ├── analyzer.py        # LangChain LCEL + Mistral analysis
-│   ├── rag_chat.py        # ChromaDB RAG pipeline
-│   └── exporter.py        # PDF + TXT export
-└── exports/               # Generated reports saved here
+│   ├── transcriber.py
+│   ├── youtube_handler.py
+│   ├── analyzer.py
+│   ├── rag_chat.py
+│   ├── database.py
+│   └── exporter.py
+│
+├── exports/
+│
+└── .env
 ```
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **UI**: Streamlit
-- **English STT**: OpenAI Whisper (base model, local)
-- **LLM Pipeline**: LangChain LCEL
-- **LLM**: Mistral Large (via Mistral AI API)
-- **Vector DB**: ChromaDB (local)
-- **Embeddings**: HuggingFace `all-MiniLM-L6-v2` (local, free)
-- **YouTube**: yt-dlp
-- **PDF Export**: ReportLab
+### Frontend
+
+* Streamlit
+
+### AI & NLP
+
+* OpenAI Whisper
+* Mistral AI
+* LangChain LCEL
+
+### Retrieval-Augmented Generation (RAG)
+
+* ChromaDB
+* HuggingFace Embeddings
+* all-MiniLM-L6-v2
+
+### Database
+
+* SQLite
+
+### Additional Tools
+
+* yt-dlp
+* ReportLab
 
 ---
 
-## 💡 Tips
+## 💡 Key Highlights
 
-- For long meetings (>1 hour), Whisper may take a few minutes — this is normal.
-- The RAG chat works best for specific questions like "Who owns the marketing task?" rather than vague queries.
-- Use the `base` Whisper model for speed; change to `small` or `medium` in `transcriber.py` for better accuracy.
-- Exported reports are saved in the `exports/` directory.
+* End-to-end AI meeting assistant
+* Local speech-to-text processing
+* Semantic search using vector embeddings
+* Retrieval-Augmented Generation (RAG)
+* Persistent meeting storage
+* Automated PDF report generation
+* YouTube meeting processing support
+
+---
+
+## ⚠️ First Run Notes
+
+The first application launch downloads:
+
+* Whisper Base Model (~150 MB)
+* Sentence Transformer Model (~90 MB)
+
+These models are cached locally and downloaded only once.
 
 ---
 
 ## 🐛 Troubleshooting
 
-**`ffmpeg not found`**: Install ffmpeg (see Prerequisites above).
+### FFmpeg Not Found
 
-**`yt-dlp` errors**: Update yt-dlp — `pip install -U yt-dlp`
+Verify FFmpeg installation and ensure it is added to system PATH.
 
-**Slow transcription**: Normal for large files. Whisper runs on CPU; use a GPU machine for faster results.
+### Slow Transcription
 
-**ChromaDB errors**: Delete `/tmp/meetmind_chroma` and restart.
+Large meeting files may take several minutes to process, especially on CPU-only systems.
 
-**Mistral API errors**: Verify your API key and check your rate limit at console.mistral.ai.
+### yt-dlp Issues
+
+```bash
+pip install -U yt-dlp
+```
+
+### Mistral API Errors
+
+Verify your API key and available quota.
+
+### ChromaDB Issues
+
+Delete the local ChromaDB storage directory and restart the application.
+
+---
+
+## 🚀 Future Enhancements
+
+* Multi-language transcription
+* Speaker diarization
+* Cloud deployment support
+* Team collaboration features
+* Meeting sentiment analysis
+* Calendar integration
+
+---
+
+## 👨‍💻 Author
+
+Pravallika K
+
+AI-Powered Meeting Intelligence using Whisper, LangChain, Mistral AI, ChromaDB, SQLite, and Streamlit.
