@@ -21,17 +21,7 @@ MeetMind is an AI-powered meeting intelligence platform that transforms meeting 
 
 ## 🏗️ Architecture
 
-Audio / Video Input
-↓
-Whisper Transcription
-↓
-Mistral AI Analysis
-↓
-Summary + Decisions + Action Items
-↓
-ChromaDB Vector Storage
-↓
-RAG Chat Interface
+Audio / Video Input->Whisper Transcription->Mistral AI Analysis->Summary + Decisions + Action Items->ChromaDB Vector Storage->RAG Chat Interface
 
 ---
 
