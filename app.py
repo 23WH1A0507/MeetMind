@@ -3,6 +3,9 @@ import os
 import json
 import time
 from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
 
 st.set_page_config(
     page_title="MeetMind — AI Meeting Intelligence",
@@ -20,10 +23,16 @@ from src.youtube_handler import download_youtube_audio
 from src.analyzer import analyze_meeting
 from src.rag_chat import MeetingRAG
 from src.exporter import export_pdf, export_txt
+from src.database import init_db, signup_user, login_user, save_meeting, get_user_meetings, get_meeting, search_meetings, delete_meeting
+
+# Initialize database
+init_db()
 
 # ─── Session State Init ───────────────────────────────────────────────────────
 def init_state():
     defaults = {
+        "user_id": None,
+        "username": None,
         "transcript": None,
         "analysis": None,
         "rag": None,
@@ -40,6 +49,71 @@ def init_state():
 
 init_state()
 
+# ─── Login / Signup UI ────────────────────────────────────────────────────────
+if not st.session_state.user_id:
+    # Spacer
+    st.markdown("")
+    st.markdown("")
+    
+    col1, col2, col3 = st.columns([1, 1, 1])
+    
+    with col2:
+        st.markdown("<h1 style='text-align: center; font-size: 48px; margin-bottom: 8px;'>🧠</h1>", unsafe_allow_html=True)
+        st.markdown("<h2 style='text-align: center; margin: 0 0 4px 0;'>MeetMind</h2>", unsafe_allow_html=True)
+        st.markdown("<p style='text-align: center; color: #7B8096; margin: 0 0 24px 0;'>AI Meeting Intelligence</p>", unsafe_allow_html=True)
+        st.markdown("<p style='text-align: center; color: #00D4AA; font-style: italic; margin: 0 0 24px 0; font-size: 13px;'>\"Transforming spoken content into searchable knowledge and actionable insights\"</p>", unsafe_allow_html=True)
+        
+        st.markdown("---")
+        st.markdown("")
+        
+        # Toggle between login and signup
+        auth_mode = st.radio("", ["🔐 LOG IN", "📝 SIGN UP"], horizontal=True, label_visibility="collapsed")
+        
+        st.markdown("")
+        
+        if auth_mode == "🔐 LOG IN":
+            st.markdown("<h3 style='text-align: center; margin: 0 0 20px 0;'>Welcome Back</h3>", unsafe_allow_html=True)
+            login_username = st.text_input("Username", key="login_user", placeholder="Your username")
+            login_password = st.text_input("Password", type="password", key="login_pass", placeholder="Your password")
+            
+            st.markdown("")
+            
+            if st.button("🔓 Log In", use_container_width=True, type="primary"):
+                if login_username and login_password:
+                    success, msg, user_id = login_user(login_username, login_password)
+                    if success:
+                        st.session_state.user_id = user_id
+                        st.session_state.username = login_username
+                        st.success("✅ Logged in!")
+                        time.sleep(0.5)
+                        st.rerun()
+                    else:
+                        st.error(f"❌ {msg}")
+                else:
+                    st.error("❌ Please fill in all fields")
+        
+        else:
+            st.markdown("<h3 style='text-align: center; margin: 0 0 20px 0;'>Create Account</h3>", unsafe_allow_html=True)
+            signup_username = st.text_input("Username", key="signup_user", placeholder="3+ characters")
+            signup_email = st.text_input("Email", key="signup_email", placeholder="your@email.com")
+            signup_password = st.text_input("Password", type="password", key="signup_pass", placeholder="6+ characters")
+            
+            st.markdown("")
+            
+            if st.button("✨ Create Account", use_container_width=True, type="primary"):
+                if signup_username and signup_email and signup_password:
+                    success, msg = signup_user(signup_username, signup_email, signup_password)
+                    if success:
+                        st.success("✅ Account created! Please log in.")
+                        time.sleep(1)
+                        st.rerun()
+                    else:
+                        st.error(f"❌ {msg}")
+                else:
+                    st.error("❌ Please fill in all fields")
+    
+    st.stop()
+
 # ─── Sidebar ──────────────────────────────────────────────────────────────────
 with st.sidebar:
     st.markdown("""
@@ -50,29 +124,13 @@ with st.sidebar:
     <p class="brand-tagline">AI Meeting Intelligence</p>
     <hr class="sidebar-divider">
     """, unsafe_allow_html=True)
-
-    st.markdown("### ⚙️ Settings")
-    language = st.selectbox(
-        "Meeting Language",
-        ["English", "Hindi / Hinglish"],
-        help="English → Whisper AI (local)\nHindi/Hinglish → Sarvam AI"
-    )
-    st.session_state.language = language.lower().split()[0]
-
-    st.markdown("---")
-    st.markdown("""
-    <div class="sidebar-tech">
-        <p class="tech-label">POWERED BY</p>
-        <div class="tech-chips">
-            <span class="chip">🎤 Whisper</span>
-            <span class="chip">🇮🇳 Sarvam AI</span>
-            <span class="chip">⛓️ LangChain</span>
-            <span class="chip">🤖 Mistral</span>
-            <span class="chip">🗄️ ChromaDB</span>
-            <span class="chip">🤗 HuggingFace</span>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(f"**👤 {st.session_state.username}**")
+    if st.button("🚪 Logout", use_container_width=True):
+        st.session_state.user_id = None
+        st.session_state.username = None
+        st.session_state.clear()
+        st.rerun()
+    st.session_state.language = "english"
 
     if st.session_state.analysis:
         st.markdown("---")
@@ -108,7 +166,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ─── Navigation Tabs ──────────────────────────────────────────────────────────
-tab1, tab2, tab3 = st.tabs(["📁 Upload & Transcribe", "📊 Analysis", "💬 Chat with Meeting"])
+tab1, tab2, tab3, tab4 = st.tabs(["📁 Upload & Transcribe", "📊 Analysis", "💬 Chat with Meeting", "📋 History"])
 
 # ══════════════════════════════════════════════════════════════════════════════
 # TAB 1 — UPLOAD & TRANSCRIBE
@@ -123,87 +181,51 @@ with tab1:
         label_visibility="collapsed"
     )
 
-    col_input, col_info = st.columns([2, 1])
+    if input_mode == "🎥 YouTube URL":
+        yt_url = st.text_input(
+            "YouTube URL",
+            placeholder="https://www.youtube.com/watch?v=...",
+            label_visibility="visible"
+        )
+        meeting_title_input = st.text_input("Meeting Title (optional)", placeholder="e.g. Q3 Planning Call")
 
-    with col_input:
-        if input_mode == "🎥 YouTube URL":
-            yt_url = st.text_input(
-                "YouTube URL",
-                placeholder="https://www.youtube.com/watch?v=...",
-                label_visibility="visible"
-            )
-            meeting_title_input = st.text_input("Meeting Title (optional)", placeholder="e.g. Q3 Planning Call")
+        if st.button("🚀 Transcribe from YouTube", type="primary", use_container_width=True):
+            if not yt_url:
+                st.error("Please enter a YouTube URL.")
+            else:
+                st.session_state.meeting_title = meeting_title_input or "YouTube Meeting"
+                with st.spinner("⬇️ Downloading audio from YouTube..."):
+                    audio_path = download_youtube_audio(yt_url)
+                    if audio_path:
+                        st.session_state.audio_path = audio_path
+                        st.success(f"✅ Audio downloaded: `{Path(audio_path).name}`")
+                    else:
+                        st.error("Failed to download audio. Check URL or install yt-dlp.")
 
-            if st.button("🚀 Transcribe from YouTube", type="primary", use_container_width=True):
-                if not yt_url:
-                    st.error("Please enter a YouTube URL.")
-                else:
-                    st.session_state.meeting_title = meeting_title_input or "YouTube Meeting"
-                    with st.spinner("⬇️ Downloading audio from YouTube..."):
-                        audio_path = download_youtube_audio(yt_url)
-                        if audio_path:
-                            st.session_state.audio_path = audio_path
-                            st.success(f"✅ Audio downloaded: `{Path(audio_path).name}`")
-                        else:
-                            st.error("Failed to download audio. Check URL or install yt-dlp.")
+    else:
+        uploaded_file = st.file_uploader(
+            "Upload audio or video",
+            type=["mp3", "mp4", "wav", "m4a", "ogg", "webm", "mkv"],
+            label_visibility="visible"
+        )
+        meeting_title_input = st.text_input("Meeting Title (optional)", placeholder="e.g. Product Review")
 
-        else:
-            uploaded_file = st.file_uploader(
-                "Upload audio or video",
-                type=["mp3", "mp4", "wav", "m4a", "ogg", "webm", "mkv"],
-                label_visibility="visible"
-            )
-            meeting_title_input = st.text_input("Meeting Title (optional)", placeholder="e.g. Product Review")
-
-            if uploaded_file:
-                audio_path = f"/tmp/{uploaded_file.name}"
-                with open(audio_path, "wb") as f:
-                    f.write(uploaded_file.getbuffer())
-                st.session_state.audio_path = audio_path
-                st.success(f"✅ File ready: `{uploaded_file.name}` ({uploaded_file.size // 1024} KB)")
-                st.session_state.meeting_title = meeting_title_input or uploaded_file.name
-
-    with col_info:
-        st.markdown("""
-        <div class="info-card">
-            <p class="info-title">🌐 Supported</p>
-            <ul class="info-list">
-                <li>MP3, MP4, WAV, M4A</li>
-                <li>OGG, WebM, MKV</li>
-                <li>YouTube links</li>
-                <li>English, Hindi, Hinglish</li>
-            </ul>
-        </div>
-        """, unsafe_allow_html=True)
+        if uploaded_file:
+            audio_path = f"/tmp/{uploaded_file.name}"
+            with open(audio_path, "wb") as f:
+                f.write(uploaded_file.getbuffer())
+            st.session_state.audio_path = audio_path
+            st.success(f"✅ File ready: `{uploaded_file.name}` ({uploaded_file.size // 1024} KB)")
+            st.session_state.meeting_title = meeting_title_input or uploaded_file.name
 
     st.markdown("---")
 
     # Transcribe Button
     if st.session_state.audio_path:
-        sarvam_key = ""
-        if st.session_state.language == "hindi":
-            sarvam_key = st.text_input(
-                "🔑 Sarvam AI API Key (required for Hindi/Hinglish)",
-                type="password",
-                placeholder="sk-..."
-            )
-
-        mistral_key = st.text_input(
-            "🔑 Mistral AI API Key (required for analysis & chat)",
-            type="password",
-            placeholder="Enter your Mistral API key"
-        )
-
         if st.button("🎤 Start Transcription + Analysis", type="primary", use_container_width=True):
-            if st.session_state.language == "hindi" and not sarvam_key:
-                st.error("Sarvam AI API key is required for Hindi/Hinglish transcription.")
-            elif not mistral_key:
+            if not os.environ.get("MISTRAL_API_KEY"):
                 st.error("Mistral AI API key is required for analysis and chat.")
             else:
-                os.environ["MISTRAL_API_KEY"] = mistral_key
-                if sarvam_key:
-                    os.environ["SARVAM_API_KEY"] = sarvam_key
-
                 progress = st.progress(0, text="Starting transcription...")
 
                 with st.spinner("🎤 Transcribing audio..."):
@@ -216,7 +238,7 @@ with tab1:
                     progress.progress(50, text="Transcription complete! Analysing...")
 
                 with st.spinner("🔍 Analysing meeting content..."):
-                    analysis = analyze_meeting(transcript, mistral_key)
+                    analysis = analyze_meeting(transcript, os.environ.get("MISTRAL_API_KEY", ""))
                     st.session_state.analysis = analysis
                     progress.progress(80, text="Building RAG knowledge base...")
 
@@ -226,6 +248,15 @@ with tab1:
                     st.session_state.rag = rag
                     st.session_state.chat_history = []
                     progress.progress(100, text="Done!")
+
+                # Save meeting to database
+                save_meeting(
+                    st.session_state.user_id,
+                    st.session_state.meeting_title,
+                    transcript,
+                    analysis.get("summary", ""),
+                    analysis
+                )
 
                 st.success("✅ Meeting fully processed! Switch to Analysis or Chat tabs.")
                 time.sleep(1)
@@ -377,3 +408,52 @@ with tab3:
             if st.button("🗑️ Clear Chat", use_container_width=False):
                 st.session_state.chat_history = []
                 st.rerun()
+
+# ══════════════════════════════════════════════════════════════════════════════
+# TAB 4 — MEETING HISTORY
+# ══════════════════════════════════════════════════════════════════════════════
+with tab4:
+    st.markdown("### 📋 Your Meeting History")
+
+    col1, col2 = st.columns([3, 1])
+    with col1:
+        search_query = st.text_input("🔍 Search meetings", placeholder="Search by title or content...")
+    with col2:
+        if st.button("🔄 Refresh"):
+            st.rerun()
+
+    if search_query:
+        meetings = search_meetings(st.session_state.user_id, search_query)
+    else:
+        meetings = get_user_meetings(st.session_state.user_id)
+
+    if not meetings:
+        st.info("No meetings yet. Process your first meeting above!")
+    else:
+        for meeting in meetings:
+            with st.expander(f"📅 {meeting['title']} · {meeting['created_at'][:10]}", expanded=False):
+                st.markdown(f"**Summary:**\n{meeting['summary'][:300]}...")
+
+                col1, col2, col3 = st.columns(3)
+                with col1:
+                    if st.button("� Export PDF", key=f"pdf_{meeting['id']}"):
+                        full_meeting = get_meeting(meeting['id'], st.session_state.user_id)
+                        if full_meeting:
+                            path = export_pdf(
+                                full_meeting['title'],
+                                full_meeting['transcript'],
+                                full_meeting['analysis']
+                            )
+                            with open(path, "rb") as f:
+                                st.download_button("⬇ Download", f, file_name=f"{full_meeting['title']}.pdf",
+                                                 mime="application/pdf")
+                        else:
+                            st.error("Unable to load meeting details for export.")
+
+                with col2:
+                    if st.button("🗑️ Delete", key=f"del_{meeting['id']}"):
+                        if delete_meeting(meeting['id'], st.session_state.user_id):
+                            st.success("Meeting deleted!")
+                            st.rerun()
+                        else:
+                            st.error("Could not delete meeting.")

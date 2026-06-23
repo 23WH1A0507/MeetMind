@@ -25,8 +25,7 @@ mistralai>=0.4.0
 reportlab>=4.1.0
 
 # ── HTTP ──────────────────────────────────────────────────────
-requests>=2.31.0
-
+requests>=2.31.0python-dotenv>=1.0.0
 # ── Audio processing ──────────────────────────────────────────
 ffmpeg-python>=0.2.0
 

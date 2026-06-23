@@ -15,6 +15,9 @@ os.makedirs(EXPORTS_DIR, exist_ok=True)
 def _format_txt(title: str, transcript: str, analysis: dict) -> str:
     """Format meeting data as plain text report."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    summary = analysis.get("summary", "N/A")
+    if isinstance(summary, list):
+        summary = "\n".join(summary)
     lines = [
         f"{'='*60}",
         f"  MEETING INTELLIGENCE REPORT",
@@ -24,7 +27,7 @@ def _format_txt(title: str, transcript: str, analysis: dict) -> str:
         "",
         "SUMMARY",
         "-" * 40,
-        analysis.get("summary", "N/A"),
+        summary,
         "",
         "ACTION ITEMS",
         "-" * 40,
@@ -137,6 +140,8 @@ def export_pdf(title: str, transcript: str, analysis: dict) -> str:
     # Summary
     story.append(Paragraph("Meeting Summary", h2_style))
     summary = analysis.get("summary", "N/A")
+    if isinstance(summary, list):
+        summary = "\n".join(summary)
     for line in summary.split("\n"):
         line = line.strip()
         if line:

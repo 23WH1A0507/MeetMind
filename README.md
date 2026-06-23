@@ -6,17 +6,18 @@ Transform any meeting into structured intelligence. Transcribe, analyse, and cha
 
 ## ✨ Features
 
-| Feature | Tech |
+| Feature | Available |
 |---|---|
-| 🎤 English transcription | OpenAI Whisper (local, free) |
-| 🇮🇳 Hindi/Hinglish transcription | Sarvam AI API |
+| 🎤 Audio/video transcription | OpenAI Whisper (local, free) |
 | 📋 Meeting summary | Mistral AI via LangChain LCEL |
-| ✅ Action items + owner + deadline | Mistral AI |
+| ✅ Action items extraction | Mistral AI |
 | 🔑 Key decisions extraction | Mistral AI |
 | ❓ Open questions & follow-ups | Mistral AI |
-| 💬 Chat with your meeting (RAG) | ChromaDB + HuggingFace + Mistral |
-| 📥 Export PDF / TXT report | ReportLab |
-| 🎥 YouTube URL support | yt-dlp |
+| 💬 Chat with meeting content (RAG) | ChromaDB + HuggingFace + Mistral |
+| 📥 Export PDF report | ReportLab |
+| 📁 Meeting history | SQLite persistence |
+| 🔐 Login/signup | SQLite auth |
+| 🎥 YouTube audio support | yt-dlp |
 
 ---
 
@@ -61,9 +62,19 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+### 5. Create a local `.env` file
+
+Create a `.env` file in the project root with your API key:
+
+```env
+MISTRAL_API_KEY=your_mistral_api_key
+```
+
+No Sarvam API key is required.
+
 > **Note:** The first run will download Whisper's `base` model (~150 MB) and the HuggingFace sentence-transformer model (~90 MB). These are cached locally after the first download.
 
-### 5. Run the app
+### 6. Run the app
 
 ```bash
 streamlit run app.py
@@ -78,9 +89,33 @@ Open your browser at **http://localhost:8501**
 | Key | Required for | Where to get |
 |---|---|---|
 | **Mistral AI** | Analysis + Chat | [console.mistral.ai](https://console.mistral.ai) (free tier available) |
-| **Sarvam AI** | Hindi/Hinglish transcription only | [sarvam.ai](https://sarvam.ai) |
 
-API keys are entered in the UI — never stored to disk.
+API keys are loaded from a local `.env` file. Do not commit `.env` to source control; add it to `.gitignore`.
+
+---
+
+
+
+## 📁 Project Structure
+
+```
+meetmind/
+├── app.py                 # Main Streamlit application
+├── requirements.txt
+├── README.md
+├── .env                   # Local environment variables (not committed)
+├── assets/
+│   └── style.css          # Custom dark UI theme
+├── src/
+│   ├── __init__.py
+│   ├── transcriber.py     # Whisper transcription
+│   ├── youtube_handler.py # yt-dlp YouTube downloader
+│   ├── analyzer.py        # LangChain LCEL + Mistral analysis
+│   ├── rag_chat.py        # ChromaDB RAG pipeline
+│   ├── database.py        # SQLite auth and meetings persistence
+│   └── exporter.py        # PDF export
+└── exports/               # Runtime report output
+```
 
 ---
 
@@ -95,7 +130,7 @@ meetmind/
 │   └── style.css          # Custom dark UI theme
 ├── src/
 │   ├── __init__.py
-│   ├── transcriber.py     # Whisper + Sarvam AI transcription
+│   ├── transcriber.py     # Whisper transcription
 │   ├── youtube_handler.py # yt-dlp YouTube downloader
 │   ├── analyzer.py        # LangChain LCEL + Mistral analysis
 │   ├── rag_chat.py        # ChromaDB RAG pipeline
@@ -109,7 +144,6 @@ meetmind/
 
 - **UI**: Streamlit
 - **English STT**: OpenAI Whisper (base model, local)
-- **Hindi/Hinglish STT**: Sarvam AI API (saarika:v2)
 - **LLM Pipeline**: LangChain LCEL
 - **LLM**: Mistral Large (via Mistral AI API)
 - **Vector DB**: ChromaDB (local)
